@@ -49,7 +49,7 @@ def read_FCS(filepath):
             fluo_channels = list(markers.keys())
             non_fluo_channels = {i: f.var["channel"][i] for i in f.var.index if i not in fluo_channels}
             index_markers = dict(markers, **non_fluo_channels)
-            f.var.rename(index=index_markers, inplace=True)
+            f.var = f.var.rename(index=index_markers)
             # f.uns["meta"]["channels"]["$PnS"] = [index_markers[key] for key in f.uns["meta"]["channels"].index]
     return f
 
