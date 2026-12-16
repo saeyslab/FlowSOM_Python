@@ -157,7 +157,9 @@ class FlowSOM:
         channels = np.asarray(adata.var["channel"])
         if "marker" not in adata.var.keys():
             adata.var["marker"] = np.asarray(adata.var_names)
-        markers = np.asarray(adata.var["marker"])
+        # a copy, because empty markers are filled in below, and under copy-on-write (the default since pandas 3)
+        # np.asarray of a column can be a read-only view
+        markers = np.array(adata.var["marker"])
         isnan_markers = [str(marker) == "nan" or len(marker) == 0 for marker in markers]
         markers[isnan_markers] = channels[isnan_markers]
         pretty_colnames = [markers[i] + " <" + channels[i] + ">" for i in range(len(markers))]
@@ -197,9 +199,10 @@ class FlowSOM:
             cluster_median_values = cluster_median_values.reindex(
                 list(cluster_median_values.index) + list(missing_clusters)
             )
-        cluster_median_values.sort_index(inplace=True)
-        # create values for cluster_data
-        cluster_mudata = ad.AnnData(cluster_median_values.values)
+        cluster_median_values = cluster_median_values.sort_index()
+        # create values for cluster_data; a copy, because the rows of empty clusters are set to NaN below, and
+        # under copy-on-write (the default since pandas 3) DataFrame.values is a read-only view
+        cluster_mudata = ad.AnnData(cluster_median_values.to_numpy(copy=True))
         cluster_mudata.var_names = self.mudata["cell_data"].var_names
         # standard deviation of cells per cluster
         sd_values = []

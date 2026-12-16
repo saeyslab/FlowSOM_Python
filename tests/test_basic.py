@@ -204,3 +204,20 @@ def test_mfis():
             index=pd.Index([0, 1], name="metaclustering"),
         ),
     )
+
+
+def test_empty_clusters():
+    # two tight groups of cells on a 10 x 10 grid: the nodes between the groups get no cells, and their rows in
+    # the cluster data are set to NaN (https://github.com/saeyslab/FlowSOM_Python/issues/36)
+    markers = ["CD3", "CD4", "CD8"]
+    rng = np.random.default_rng(0)
+    data = pd.DataFrame(
+        np.concatenate([rng.normal(0, 0.01, size=(100, 3)), rng.normal(10, 0.01, size=(100, 3))]),
+        columns=markers,
+    )
+    fsom = fs.FlowSOM(data, cols_to_use=markers, n_clusters=5, xdim=10, ydim=10, seed=0)
+    cluster_data = fsom.get_cluster_data()
+    empty = (cluster_data.obs["percentages"] == 0).to_numpy()
+    assert empty.any()
+    assert np.isnan(cluster_data.X[empty]).all()
+    assert not np.isnan(cluster_data.X[~empty]).any()
