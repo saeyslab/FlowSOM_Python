@@ -1,5 +1,7 @@
 import numpy as np
 import pandas as pd
+import pytest
+import readfcs
 
 import flowsom as fs
 
@@ -221,3 +223,22 @@ def test_empty_clusters():
     assert empty.any()
     assert np.isnan(cluster_data.X[empty]).all()
     assert not np.isnan(cluster_data.X[~empty]).any()
+
+
+# pandas 3.1 deprecates the inplace keyword of DataFrame.rename
+@pytest.mark.filterwarnings("error:The inplace keyword")
+def test_read_fcs_without_reindexing(ff_path, monkeypatch):
+    # when readfcs cannot reindex a file, read_FCS reads it without reindexing and names the variables itself, as
+    # readfcs does: by their marker, or by their channel if they have no marker
+    reindexed = fs.io.read_FCS(ff_path)
+    read = readfcs.read
+
+    def read_without_reindexing(filepath, reindex=True):
+        if reindex:
+            raise ValueError("cannot reindex")
+        return read(filepath, reindex=False)
+
+    monkeypatch.setattr(readfcs, "read", read_without_reindexing)
+    ff = fs.io.read_FCS(ff_path)
+    assert list(ff.var["channel"]) == list(reindexed.var["channel"])
+    assert list(ff.var_names) == list(reindexed.var_names)
