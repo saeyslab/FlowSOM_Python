@@ -228,7 +228,9 @@ def test_empty_clusters():
 # pandas 3.1 deprecates the inplace keyword of DataFrame.rename
 @pytest.mark.filterwarnings("error:The inplace keyword")
 def test_read_fcs_without_reindexing(ff_path, monkeypatch):
-    # when readfcs cannot reindex a file, read_FCS reads it without reindexing and names the variables itself
+    # when readfcs cannot reindex a file, read_FCS reads it without reindexing and names the variables itself, as
+    # readfcs does: by their marker, or by their channel if they have no marker
+    reindexed = fs.io.read_FCS(ff_path)
     read = readfcs.read
 
     def read_without_reindexing(filepath, reindex=True):
@@ -238,8 +240,5 @@ def test_read_fcs_without_reindexing(ff_path, monkeypatch):
 
     monkeypatch.setattr(readfcs, "read", read_without_reindexing)
     ff = fs.io.read_FCS(ff_path)
-    unnamed = read(ff_path, reindex=False)
-    assert list(ff.var["channel"]) == list(unnamed.var["channel"])
-    # the variables are named instead of numbered
-    assert all(name.isdigit() for name in unnamed.var_names)
-    assert not any(name.isdigit() for name in ff.var_names)
+    assert list(ff.var["channel"]) == list(reindexed.var["channel"])
+    assert list(ff.var_names) == list(reindexed.var_names)

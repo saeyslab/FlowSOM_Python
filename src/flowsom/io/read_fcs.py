@@ -42,7 +42,7 @@ def read_FCS(filepath):
         except ValueError:
             f = readfcs.read(filepath, reindex=False)
             markers = {
-                str(re.sub("S$", "", re.sub("^P", "", string))): f.uns["meta"][string]
+                str(re.sub("s$", "", re.sub("^p", "", string))): f.uns["meta"][string]
                 for string in f.uns["meta"].keys()
                 if re.match("^p[0-9]+s$", string)
             }
